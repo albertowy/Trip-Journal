@@ -1,0 +1,228 @@
+---
+import { SITE } from '../config/site';
+import type { MapStop } from '../lib/trips';
+
+interface Props {
+  id: string;
+  stops: MapStop[];
+  /** Draw route lines connecting stops grouped by tripSlug */
+  showRoutes?: boolean;
+  heightClass?: string;
+  openTripLabel?: string;
+}
+
+const {
+  id,
+  stops,
+  showRoutes = true,
+  heightClass = 'h-[420px] sm:h-[520px]',
+  openTripLabel = 'Open story →',
+} = Astro.props;
+
+const payload = JSON.stringify({
+  stops,
+  showRoutes,
+  openTripLabel,
+  styleUrl: SITE.mapStyleUrl,
+});
+---
+
+<div class="editorial-map relative w-full overflow-hidden border border-rule bg-paper-deep">
+  <div id={id} class:list={['w-full', heightClass]} data-map-payload={payload}></div>
+</div>
+
+<script>
+  import maplibregl from 'maplibre-gl';
+
+  interface StopItem {
+    name: string;
+    lat: number;
+    lng: number;
+    note?: string;
+    day?: number;
+    tripSlug: string;
+    tripTitle: string;
+    chapterSlug?: string;
+    href: string;
+    location: string;
+  }
+
+  interface MapPayload {
+    stops: StopItem[];
+    showRoutes: boolean;
+    openTripLabel: string;
+    styleUrl: string;
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function initMaps() {
+    const containers = document.querySelectorAll<HTMLElement>('[data-map-payload]');
+    containers.forEach((el) => {
+      if (el.dataset.mapInitialized === 'true') return;
+      el.dataset.mapInitialized = 'true';
+
+      const raw = el.dataset.mapPayload;
+      if (!raw) return;
+      const { stops, showRoutes, openTripLabel, styleUrl } = JSON.parse(raw) as MapPayload;
+      if (!stops || stops.length === 0) return;
+
+      const map = new maplibregl.Map({
+        container: el.id,
+        style: styleUrl,
+        center: [stops[0].lng, stops[0].lat],
+        zoom: stops.length === 1 ? 11 : 4,
+        attributionControl: { compact: true },
+      });
+
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+      // Store reference so external trip filter buttons on /map can focus specific trips
+      (el as unknown as { __tripMap?: maplibregl.Map }).__tripMap = map;
+
+      const bounds = new maplibregl.LngLatBounds();
+      const markers: Array<{ marker: maplibregl.Marker; tripSlug: string }> = [];
+
+      stops.forEach((stop, index) => {
+        bounds.extend([stop.lng, stop.lat]);
+
+        const markerEl = document.createElement('button');
+        markerEl.type = 'button';
+        markerEl.ariaLabel = `${stop.name} — ${stop.tripTitle}`;
+        markerEl.style.cssText = [
+          'width: 14px',
+          'height: 14px',
+          'border-radius: 9999px',
+          'background: #8c4f32',
+          'border: 2.5px solid #faf7f2',
+          'box-shadow: 0 2px 6px rgba(31,28,24,0.32)',
+          'cursor: pointer',
+          'padding: 0',
+          'transition: transform 0.15s ease',
+        ].join(';');
+
+        markerEl.addEventListener('mouseenter', () => {
+          markerEl.style.transform = 'scale(1.25)';
+        });
+        markerEl.addEventListener('mouseleave', () => {
+          markerEl.style.transform = 'scale(1)';
+        });
+
+        const popupHtml = `
+          <div style="min-width: 170px; max-width: 240px;">
+            <div style="font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #8f8576;">
+              ${escapeHtml(stop.tripTitle)}${stop.day ? ` · Day ${stop.day}` : ''}
+            </div>
+            <div style="margin-top: 3px; font-family: 'Newsreader', 'Noto Serif TC', serif; font-size: 16px; color: #1f1c18; line-height: 1.25;">
+              ${index + 1}. ${escapeHtml(stop.name)}
+            </div>
+            ${stop.note ? `<p style="margin-top: 5px; font-size: 12px; color: #6e6558; line-height: 1.45;">${escapeHtml(stop.note)}</p>` : ''}
+            <a href="${escapeHtml(stop.href)}" style="display: inline-block; margin-top: 8px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8c4f32; text-decoration: none; border-bottom: 1px solid rgba(140,79,50,0.4); padding-bottom: 1px;">
+              ${escapeHtml(openTripLabel)}
+            </a>
+          </div>
+        `;
+
+        const popup = new maplibregl.Popup({ offset: 12, maxWidth: '260px' }).setHTML(popupHtml);
+        const marker = new maplibregl.Marker({ element: markerEl })
+          .setLngLat([stop.lng, stop.lat])
+          .setPopup(popup)
+          .addTo(map);
+
+        markers.push({ marker, tripSlug: stop.tripSlug });
+      });
+
+      map.on('load', () => {
+        if (showRoutes && stops.length > 1) {
+          const grouped = new Map<string, Array<[number, number]>>();
+          for (const stop of stops) {
+            const coords = grouped.get(stop.tripSlug) ?? [];
+            coords.push([stop.lng, stop.lat]);
+            grouped.set(stop.tripSlug, coords);
+          }
+
+          const features = Array.from(grouped.entries())
+            .filter(([, coords]) => coords.length > 1)
+            .map(([tripSlug, coords]) => ({
+              type: 'Feature' as const,
+              properties: { tripSlug },
+              geometry: {
+                type: 'LineString' as const,
+                coordinates: coords,
+              },
+            }));
+
+          if (features.length > 0) {
+            map.addSource('trip-routes', {
+              type: 'geojson',
+              data: {
+                type: 'FeatureCollection',
+                features,
+              },
+            });
+
+            map.addLayer({
+              id: 'trip-routes-line',
+              type: 'line',
+              source: 'trip-routes',
+              layout: {
+                'line-join': 'round',
+                'line-cap': 'round',
+              },
+              paint: {
+                'line-color': '#8c4f32',
+                'line-width': 2,
+                'line-dasharray': [2, 2.5],
+                'line-opacity': 0.72,
+              },
+            });
+          }
+        }
+
+        if (stops.length > 1) {
+          map.fitBounds(bounds, {
+            padding: { top: 64, bottom: 64, left: 64, right: 64 },
+            maxZoom: 13,
+            duration: 0,
+          });
+        }
+      });
+
+      // Allow external focus controls on the /map page
+      el.addEventListener('focus-trip', ((event: CustomEvent<{ tripSlug: string }>) => {
+        const slug = event.detail?.tripSlug ?? '';
+        const matching = slug ? stops.filter((s) => s.tripSlug === slug) : stops;
+
+        markers.forEach(({ marker, tripSlug }) => {
+          const visible = !slug || tripSlug === slug;
+          marker.getElement().style.opacity = visible ? '1' : '0.22';
+        });
+
+        if (map.getLayer('trip-routes-line')) {
+          map.setFilter('trip-routes-line', slug ? ['==', ['get', 'tripSlug'], slug] : null);
+        }
+
+        if (matching.length === 1) {
+          map.flyTo({ center: [matching[0].lng, matching[0].lat], zoom: 11, duration: 900 });
+        } else if (matching.length > 1) {
+          const b = new maplibregl.LngLatBounds();
+          matching.forEach((s) => b.extend([s.lng, s.lat]));
+          map.fitBounds(b, {
+            padding: { top: 72, bottom: 72, left: 72, right: 72 },
+            maxZoom: 13,
+            duration: 900,
+          });
+        }
+      }) as EventListener);
+    });
+  }
+
+  initMaps();
+  document.addEventListener('astro:page-load', initMaps);
+</script>

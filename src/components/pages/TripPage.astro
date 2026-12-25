@@ -1,0 +1,216 @@
+---
+import { render } from 'astro:content';
+import type { Locale } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TripMap from '../TripMap.astro';
+import Photo from '../mdx/Photo.astro';
+import PhotoRow from '../mdx/PhotoRow.astro';
+import PullQuote from '../mdx/PullQuote.astro';
+import EntryMeta from '../mdx/EntryMeta.astro';
+import type { ResolvedTrip } from '../../lib/trips';
+import { resolveMediaUrl } from '../../lib/media';
+import { formatDate, formatTemplate, getTranslations, localePath } from '../../i18n/utils';
+
+interface Props {
+  trip: ResolvedTrip;
+  locale: Locale;
+}
+
+const { trip, locale } = Astro.props;
+const t = getTranslations(locale);
+const { data } = trip.entry;
+const { Content } = await render(trip.entry);
+
+const hasMap = trip.allStops.length > 0;
+const dateText = data.endDate
+  ? formatTemplate(t.trip.dateRange, {
+      start: formatDate(data.date, locale),
+      end: formatDate(data.endDate, locale),
+    })
+  : formatDate(data.date, locale);
+
+const mdxComponents = { Photo, PhotoRow, PullQuote, EntryMeta };
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.excerpt}
+  locale={locale}
+  ogImage={resolveMediaUrl(data.coverImage)}
+  includeMapCss={hasMap}
+>
+  <article>
+    <!-- Header / Masthead -->
+    <header class="mx-auto max-w-4xl px-5 pb-10 pt-10 text-center sm:px-8 sm:pb-14 sm:pt-14">
+      <div class="mb-6">
+        <a
+          href={localePath(locale, '/')}
+          class="text-xs uppercase tracking-[0.18em] text-ink-faint transition-colors hover:text-accent"
+        >
+          {t.trip.backToJournal}
+        </a>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-[0.2em] text-accent">
+        <span>{data.country}</span>
+        <span class="text-rule-strong">·</span>
+        <span class="text-ink-muted">{data.location}</span>
+        <span class="text-rule-strong">·</span>
+        <span class="text-ink-faint">{dateText}</span>
+      </div>
+
+      <h1 class="mt-4 font-serif text-4xl font-normal leading-[1.12] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+        {data.title}
+      </h1>
+
+      {data.subtitle && (
+        <p class="mt-4 font-serif text-xl italic text-ink-muted sm:text-2xl">
+          {data.subtitle}
+        </p>
+      )}
+
+      {trip.isFallback && (
+        <p class="mx-auto mt-6 inline-block border border-rule bg-paper-deep/70 px-3.5 py-1.5 text-xs text-ink-muted">
+          {t.trip.fallbackNotice}
+        </p>
+      )}
+    </header>
+
+    <!-- Full-bleed cover photograph -->
+    <figure class="mb-12 sm:mb-16">
+      <div class="max-h-[78vh] w-full overflow-hidden bg-paper-deep">
+        <img
+          src={resolveMediaUrl(data.coverImage)}
+          alt={data.coverAlt}
+          loading="eager"
+          decoding="async"
+          class="max-h-[78vh] w-full object-cover"
+        />
+      </div>
+      {data.coverCaption && (
+        <figcaption class="mx-auto mt-3 max-w-5xl px-5 text-center text-[13px] italic text-ink-faint sm:px-8">
+          {data.coverCaption}
+        </figcaption>
+      )}
+    </figure>
+
+    <!-- Article body (MDX) -->
+    <div class="journal-prose px-5 sm:px-8">
+      <Content components={mdxComponents} />
+    </div>
+
+    <!-- Optional chapters index (multi-chapter trips) -->
+    {trip.chapters.length > 0 && (
+      <section class="mx-auto mt-20 max-w-5xl border-t border-rule px-5 pt-14 sm:px-8">
+        <div class="mb-8 flex items-baseline justify-between gap-4">
+          <h2 class="font-serif text-3xl font-normal tracking-tight text-ink">
+            {t.trip.chaptersHeading}
+          </h2>
+          <span class="text-xs uppercase tracking-[0.16em] text-ink-faint">
+            {formatTemplate(t.home.chaptersCount, { count: trip.chapters.length })}
+          </span>
+        </div>
+
+        <div class="grid gap-x-8 gap-y-12 sm:grid-cols-2">
+          {trip.chapters.map((chapter, idx) => {
+            const chHref = localePath(locale, `/trips/${trip.tripSlug}/${chapter.chapterSlug}/`);
+            const chData = chapter.entry.data;
+            return (
+              <article class="group flex flex-col">
+                <a href={chHref} class="block overflow-hidden bg-paper-deep">
+                  <div class="aspect-[4/3] w-full overflow-hidden">
+                    <img
+                      src={resolveMediaUrl(chData.coverImage)}
+                      alt={chData.coverAlt}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
+                  </div>
+                </a>
+                <div class="mt-4">
+                  <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-ink-faint">
+                    <span class="text-accent">
+                      {formatTemplate(t.trip.chapterLabel, { num: idx + 1 })}
+                    </span>
+                    <span class="text-rule-strong">·</span>
+                    <span>{formatDate(chData.date, locale)}</span>
+                    {chapter.isFallback && (
+                      <span class="border border-rule px-1.5 py-0.5 text-[10px]">{t.home.fallbackBadge}</span>
+                    )}
+                  </div>
+                  <h3 class="mt-1.5 font-serif text-2xl font-normal text-ink">
+                    <a href={chHref} class="transition-colors hover:text-accent">
+                      {chData.title}
+                    </a>
+                  </h3>
+                  <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+                    {chData.excerpt}
+                  </p>
+                  <a
+                    href={chHref}
+                    class="mt-4 inline-flex items-center gap-1.5 border-b border-rule-strong pb-0.5 text-xs uppercase tracking-[0.16em] text-ink transition-colors hover:border-accent hover:text-accent"
+                  >
+                    <span>{t.trip.readChapter}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <!-- Per-trip route map -->
+    {hasMap && (
+      <section class="mx-auto mt-20 max-w-5xl border-t border-rule px-5 pt-14 sm:px-8">
+        <div class="mb-6 flex flex-wrap items-baseline justify-between gap-4">
+          <h2 class="font-serif text-3xl font-normal tracking-tight text-ink">
+            {t.trip.routeHeading}
+          </h2>
+          <span class="text-xs uppercase tracking-[0.16em] text-ink-faint">
+            {formatTemplate(t.trip.stopsCount, { count: trip.allStops.length })}
+          </span>
+        </div>
+
+        <TripMap
+          id={`trip-map-${trip.tripSlug}`}
+          stops={trip.allStops}
+          showRoutes={true}
+          heightClass="h-[380px] sm:h-[440px]"
+          openTripLabel={t.map.openTrip}
+        />
+
+        <ol class="mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+          {trip.allStops.map((stop, idx) => (
+            <li class="flex items-baseline gap-3 border-b border-rule/60 pb-2.5 text-sm">
+              <span class="font-mono text-xs text-accent">
+                {String(idx + 1).padStart(2, '0')}
+              </span>
+              <div class="min-w-0">
+                <a href={stop.href} class="text-ink hover:text-accent transition-colors">
+                  {stop.name}
+                </a>
+                {stop.note && (
+                  <p class="truncate text-xs text-ink-faint">{stop.note}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <!-- Tags -->
+    {data.tags.length > 0 && (
+      <div class="mx-auto mt-14 flex max-w-4xl flex-wrap items-center justify-center gap-2 px-5 sm:px-8">
+        {data.tags.map((tag) => (
+          <span class="rounded-sm border border-rule px-2.5 py-0.5 text-[11px] uppercase tracking-[0.12em] text-ink-faint">
+            {tag}
+          </span>
+        ))}
+      </div>
+    )}
+  </article>
+</BaseLayout>

@@ -1,0 +1,50 @@
+---
+import { SITE, type Locale } from '../config/site';
+import { getTranslations, localePath } from '../i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-rule bg-paper-deep/40">
+  <div class="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+    <div class="flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+      <div>
+        <a
+          href={localePath(locale, '/')}
+          class="font-serif text-2xl font-normal tracking-tight text-ink"
+        >
+          {SITE.name[locale]}
+        </a>
+        <p class="mt-2 max-w-sm text-sm text-ink-muted">
+          {SITE.tagline[locale]}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-6 text-xs uppercase tracking-[0.16em] text-ink-muted">
+        <a href={localePath(locale, '/')} class="hover:text-ink transition-colors">
+          {t.nav.journal}
+        </a>
+        <a href={localePath(locale, '/map/')} class="hover:text-ink transition-colors">
+          {t.nav.map}
+        </a>
+        <a href={localePath(locale, '/about/')} class="hover:text-ink transition-colors">
+          {t.nav.about}
+        </a>
+        <a href="#" class="text-ink-faint hover:text-ink transition-colors">
+          {t.footer.top}
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-10 flex flex-col justify-between gap-2 border-t border-rule/70 pt-6 text-xs text-ink-faint sm:flex-row">
+      <p>© {year} {SITE.author.name[locale]} · {SITE.name[locale]}</p>
+      <p>{t.footer.colophon}</p>
+    </div>
+  </div>
+</footer>

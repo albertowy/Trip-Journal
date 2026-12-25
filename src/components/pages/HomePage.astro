@@ -1,0 +1,131 @@
+---
+import type { Locale } from '../../config/site';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TripCard from '../TripCard.astro';
+import FilterBar from '../FilterBar.astro';
+import { getFilterOptions, getResolvedTrips } from '../../lib/trips';
+import { resolveMediaUrl } from '../../lib/media';
+import { formatMonthYear, formatTemplate, getTranslations, localePath } from '../../i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const trips = await getResolvedTrips(locale);
+const { years, regions, tags } = await getFilterOptions(trips);
+
+const featured = trips[0];
+const featuredHref = featured ? localePath(locale, `/trips/${featured.tripSlug}/`) : '#';
+const featuredChaptersLabel =
+  featured && featured.chapters.length > 0
+    ? formatTemplate(t.home.chaptersCount, { count: featured.chapters.length })
+    : t.home.singleStory;
+---
+
+<BaseLayout locale={locale} ogImage={featured ? resolveMediaUrl(featured.entry.data.coverImage) : undefined}>
+  <!-- Featured latest trip hero -->
+  {featured && (
+    <section class="mx-auto max-w-6xl px-5 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-12">
+      <div class="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <a
+          href={featuredHref}
+          class="group block overflow-hidden bg-paper-deep lg:col-span-8"
+        >
+          <div class="aspect-[16/10] w-full overflow-hidden">
+            <img
+              src={resolveMediaUrl(featured.entry.data.coverImage)}
+              alt={featured.entry.data.coverAlt}
+              loading="eager"
+              decoding="async"
+              class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+            />
+          </div>
+        </a>
+
+        <div class="flex flex-col justify-end lg:col-span-4 lg:pb-2">
+          <div class="flex items-center gap-2.5 text-[11px] uppercase tracking-[0.2em] text-accent">
+            <span>{t.home.featuredLabel}</span>
+            <span class="h-px w-6 bg-accent/50" aria-hidden="true"></span>
+            <span class="text-ink-faint">{featured.entry.data.country}</span>
+          </div>
+
+          <h1 class="mt-4 font-serif text-4xl font-normal leading-[1.12] tracking-tight text-ink sm:text-5xl">
+            <a href={featuredHref} class="transition-colors hover:text-accent">
+              {featured.entry.data.title}
+            </a>
+          </h1>
+
+          {featured.entry.data.subtitle && (
+            <p class="mt-3 font-serif text-lg italic text-ink-muted">
+              {featured.entry.data.subtitle}
+            </p>
+          )}
+
+          <p class="mt-5 text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+            {featured.entry.data.excerpt}
+          </p>
+
+          <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] uppercase tracking-[0.16em] text-ink-faint">
+            <span>{formatMonthYear(featured.entry.data.date, locale)}</span>
+            <span class="text-rule-strong">·</span>
+            <span>{featuredChaptersLabel}</span>
+            {featured.isFallback && (
+              <>
+                <span class="text-rule-strong">·</span>
+                <span class="border border-rule px-1.5 py-0.5 text-[10px]">{t.home.fallbackBadge}</span>
+              </>
+            )}
+          </div>
+
+          <div class="mt-7">
+            <a
+              href={featuredHref}
+              class="inline-flex items-center gap-2 border-b border-ink pb-1 text-xs uppercase tracking-[0.18em] text-ink transition-colors hover:border-accent hover:text-accent"
+            >
+              <span>{featured.chapters.length > 0 ? t.home.exploreChapters : t.home.readStory}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Journal index + filter bar -->
+  <section class="mx-auto max-w-6xl px-5 sm:px-8">
+    <div class="mb-6 flex items-baseline justify-between gap-4">
+      <h2 class="font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
+        {t.home.allTrips}
+      </h2>
+      <a
+        href={localePath(locale, '/map/')}
+        class="text-xs uppercase tracking-[0.16em] text-ink-muted transition-colors hover:text-accent"
+      >
+        {t.nav.map} →
+      </a>
+    </div>
+
+    <FilterBar
+      locale={locale}
+      years={years}
+      regions={regions}
+      tags={tags}
+      totalCount={trips.length}
+    />
+
+    <div class="mt-10 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+      {trips.map((trip) => (
+        <TripCard trip={trip} locale={locale} />
+      ))}
+    </div>
+
+    <div
+      data-filter-empty
+      class="hidden py-20 text-center font-serif text-xl italic text-ink-muted"
+    >
+      {t.home.filters.empty}
+    </div>
+  </section>
+</BaseLayout>

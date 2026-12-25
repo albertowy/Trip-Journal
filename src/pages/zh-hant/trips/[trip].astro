@@ -1,0 +1,16 @@
+---
+import TripPage from '../../../components/pages/TripPage.astro';
+import { getResolvedTrips } from '../../../lib/trips';
+
+export async function getStaticPaths() {
+  const trips = await getResolvedTrips('zh-hant');
+  return trips.map((trip) => ({
+    params: { trip: trip.tripSlug },
+    props: { trip },
+  }));
+}
+
+const { trip } = Astro.props;
+---
+
+<TripPage trip={trip} locale="zh-hant" />

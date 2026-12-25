@@ -1,0 +1,89 @@
+---
+import { SITE, type Locale } from '../config/site';
+import { LOCALE_LABELS, LOCALES } from '../i18n/ui';
+import { getTranslations, localePath, switchLocalePath } from '../i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const pathname = Astro.url.pathname;
+
+const navItems = [
+  { key: 'journal', label: t.nav.journal, href: localePath(locale, '/') },
+  { key: 'map', label: t.nav.map, href: localePath(locale, '/map/') },
+  { key: 'about', label: t.nav.about, href: localePath(locale, '/about/') },
+];
+
+function isActive(href: string): boolean {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const cleanHref = href.replace(/\/+$/, '') || '/';
+  if (cleanHref === '/' || cleanHref === '/zh-hant') {
+    return cleanPath === cleanHref || cleanPath.includes('/trips/');
+  }
+  return cleanPath === cleanHref;
+}
+---
+
+<header class="sticky top-0 z-40 border-b border-rule/80 bg-paper/95 backdrop-blur-sm">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8 sm:py-5">
+    <a
+      href={localePath(locale, '/')}
+      class="group flex items-baseline gap-2.5 text-ink transition-opacity hover:opacity-75"
+    >
+      <span class="font-serif text-xl font-normal tracking-tight sm:text-2xl">
+        {SITE.name[locale]}
+      </span>
+      <span class="hidden text-[11px] uppercase tracking-[0.2em] text-ink-faint sm:inline">
+        {locale === 'en' ? SITE.name['zh-hant'] : SITE.name.en}
+      </span>
+    </a>
+
+    <nav class="flex items-center gap-5 sm:gap-8" aria-label="Primary">
+      <div class="flex items-center gap-4 sm:gap-7">
+        {navItems.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <a
+              href={item.href}
+              class:list={[
+                'relative text-xs uppercase tracking-[0.16em] transition-colors sm:text-[13px]',
+                active
+                  ? 'text-ink font-medium after:absolute after:-bottom-1 after:left-0 after:right-0 after:h-px after:bg-accent'
+                  : 'text-ink-muted hover:text-ink',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })}
+      </div>
+
+      <span class="h-3.5 w-px bg-rule" aria-hidden="true"></span>
+
+      <div class="flex items-center gap-2 text-xs tracking-[0.08em]" aria-label="Language">
+        {LOCALES.map((loc, idx) => {
+          const isCurrent = loc === locale;
+          const href = switchLocalePath(pathname, loc);
+          return (
+            <>
+              {idx > 0 && <span class="text-rule-strong" aria-hidden="true">/</span>}
+              <a
+                href={href}
+                aria-current={isCurrent ? 'true' : undefined}
+                class:list={[
+                  'transition-colors',
+                  isCurrent ? 'text-ink font-medium' : 'text-ink-faint hover:text-ink',
+                ]}
+              >
+                {LOCALE_LABELS[loc]}
+              </a>
+            </>
+          );
+        })}
+      </div>
+    </nav>
+  </div>
+</header>

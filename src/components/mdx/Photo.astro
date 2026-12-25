@@ -1,0 +1,81 @@
+---
+import { resolveMediaUrl, formatExifLine, type ExifData } from '../../lib/media';
+
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  /** Layout width: 'full' (edge-to-edge), 'wide' (max-w-5xl), 'standard' (max-w-3xl), 'portrait' (max-w-xl) */
+  size?: 'full' | 'wide' | 'standard' | 'portrait';
+  aspect?: string;
+  exif?: ExifData;
+  location?: string;
+  loading?: 'lazy' | 'eager';
+}
+
+const {
+  src,
+  alt,
+  caption,
+  size = 'wide',
+  aspect,
+  exif,
+  location,
+  loading = 'lazy',
+} = Astro.props;
+
+const imgSrc = resolveMediaUrl(src);
+const exifLine = formatExifLine(exif);
+
+const widthClasses: Record<typeof size, string> = {
+  full: 'w-full max-w-none',
+  wide: 'mx-auto max-w-5xl px-4 sm:px-6',
+  standard: 'mx-auto max-w-3xl px-4 sm:px-6',
+  portrait: 'mx-auto max-w-lg px-4 sm:px-6',
+};
+
+const captionWidthClasses: Record<typeof size, string> = {
+  full: 'mx-auto max-w-5xl px-5 sm:px-8',
+  wide: '',
+  standard: '',
+  portrait: '',
+};
+---
+
+<figure class:list={['my-12 sm:my-16', widthClasses[size]]}>
+  <div
+    class="overflow-hidden bg-paper-deep"
+    style={aspect ? `aspect-ratio: ${aspect};` : undefined}
+  >
+    <img
+      src={imgSrc}
+      alt={alt}
+      loading={loading}
+      decoding="async"
+      class:list={[
+        'block w-full object-cover',
+        aspect ? 'h-full' : 'h-auto',
+      ]}
+    />
+  </div>
+
+  {(caption || location || exifLine) && (
+    <figcaption
+      class:list={[
+        'mt-3 flex flex-col gap-1 border-t border-rule/50 pt-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6',
+        captionWidthClasses[size],
+      ]}
+    >
+      <div class="text-[13px] leading-relaxed text-ink-muted">
+        {caption && <span>{caption}</span>}
+        {caption && location && <span class="mx-2 text-rule-strong">·</span>}
+        {location && <span class="text-ink-faint">{location}</span>}
+      </div>
+      {exifLine && (
+        <span class="shrink-0 font-mono text-[11px] tracking-[0.02em] text-ink-faint/90">
+          {exifLine}
+        </span>
+      )}
+    </figcaption>
+  )}
+</figure>

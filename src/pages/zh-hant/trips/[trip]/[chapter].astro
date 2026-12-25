@@ -1,0 +1,18 @@
+---
+import ChapterPage from '../../../../components/pages/ChapterPage.astro';
+import { getResolvedTrips } from '../../../../lib/trips';
+
+export async function getStaticPaths() {
+  const trips = await getResolvedTrips('zh-hant');
+  return trips.flatMap((trip) =>
+    trip.chapters.map((chapter, chapterIndex) => ({
+      params: { trip: trip.tripSlug, chapter: chapter.chapterSlug },
+      props: { trip, chapterIndex },
+    }))
+  );
+}
+
+const { trip, chapterIndex } = Astro.props;
+---
+
+<ChapterPage trip={trip} chapterIndex={chapterIndex} locale="zh-hant" />

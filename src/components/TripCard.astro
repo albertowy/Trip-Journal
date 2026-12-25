@@ -1,0 +1,69 @@
+---
+import type { Locale } from '../config/site';
+import type { ResolvedTrip } from '../lib/trips';
+import { resolveMediaUrl } from '../lib/media';
+import { formatMonthYear, formatTemplate, getTranslations, localePath } from '../i18n/utils';
+
+interface Props {
+  trip: ResolvedTrip;
+  locale: Locale;
+}
+
+const { trip, locale } = Astro.props;
+const t = getTranslations(locale);
+const { data } = trip.entry;
+const href = localePath(locale, `/trips/${trip.tripSlug}/`);
+const chapterSummary =
+  trip.chapters.length > 0
+    ? formatTemplate(t.home.chaptersCount, { count: trip.chapters.length })
+    : t.home.singleStory;
+---
+
+<article
+  class="trip-card group flex flex-col"
+  data-year={String(trip.year)}
+  data-region={data.region}
+  data-tags={data.tags.join('|')}
+>
+  <a href={href} class="block overflow-hidden bg-paper-deep">
+    <div class="aspect-[4/3] w-full overflow-hidden">
+      <img
+        src={resolveMediaUrl(data.coverImage)}
+        alt={data.coverAlt}
+        loading="lazy"
+        decoding="async"
+        class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+      />
+    </div>
+  </a>
+
+  <div class="mt-4 flex flex-1 flex-col">
+    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] uppercase tracking-[0.16em] text-ink-faint">
+      <span>{data.country}</span>
+      <span class="text-rule-strong">·</span>
+      <span>{formatMonthYear(data.date, locale)}</span>
+      {trip.isFallback && (
+        <span class="border border-rule px-1.5 py-0.5 text-[10px] tracking-[0.1em] text-ink-muted">
+          {t.home.fallbackBadge}
+        </span>
+      )}
+    </div>
+
+    <h3 class="mt-2 font-serif text-2xl font-normal leading-snug tracking-tight text-ink">
+      <a href={href} class="transition-colors hover:text-accent">
+        {data.title}
+      </a>
+    </h3>
+
+    <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-muted">
+      {data.excerpt}
+    </p>
+
+    <div class="mt-auto flex items-center justify-between gap-4 border-t border-rule/60 pt-3.5 mt-5 text-[11px] uppercase tracking-[0.15em] text-ink-faint">
+      <span>{chapterSummary}</span>
+      {data.photoCount && (
+        <span>{formatTemplate(t.trip.photosCount, { count: data.photoCount })}</span>
+      )}
+    </div>
+  </div>
+</article>

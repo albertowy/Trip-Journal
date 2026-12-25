@@ -1,0 +1,25 @@
+---
+interface Props {
+  time?: string;
+  place?: string;
+  note?: string;
+}
+
+const { time, place, note } = Astro.props;
+---
+
+<div class="mx-auto mb-4 mt-14 flex max-w-2xl items-center gap-4 px-4 sm:mt-18 sm:px-0">
+  <span class="h-px flex-1 bg-rule" aria-hidden="true"></span>
+  <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[11px] uppercase tracking-[0.18em] text-ink-faint">
+    {time && <span class="text-accent font-medium">{time}</span>}
+    {time && place && <span class="text-rule-strong">·</span>}
+    {place && <span>{place}</span>}
+    {note && (
+      <>
+        <span class="text-rule-strong">·</span>
+        <span class="normal-case italic tracking-normal">{note}</span>
+      </>
+    )}
+  </div>
+  <span class="h-px flex-1 bg-rule" aria-hidden="true"></span>
+</div>
