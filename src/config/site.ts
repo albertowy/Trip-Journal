@@ -11,17 +11,17 @@ export const SITE = {
    * Rename your journal here — updates the masthead, page titles, footer, and metadata.
    */
   name: {
-    en: 'Field Notes',
-    'zh-hant': '旅途手記',
+    en: "Alberto's Trip Journal",
+    'zh-hant': '波波旅遊日記',
   },
   tagline: {
-    en: 'A quiet photo journal of places passed through slowly.',
-    'zh-hant': '慢行旅途中的影像日記，記錄每一段光影與停留。',
+    en: 'A simple place to share photos, no likes, no comments, just photos ;)',
+    'zh-hant': '不被按讚，分享，留言評論的旅遊分享空間',
   },
   author: {
     name: {
-      en: 'Alberto',
-      'zh-hant': 'Alberto',
+      en: 'Alberto Wang',
+      'zh-hant': '波波王',
     },
     location: {
       en: 'Taiwan',
@@ -29,12 +29,12 @@ export const SITE = {
     },
     bio: {
       en: [
-        'I photograph trips the way I keep a notebook: unhurried, attentive to quiet streets, shifting weather, and the ordinary pauses between landmarks.',
-        'Each entry gathers a sequence of frames alongside short reflections written while the light and air of a place still feel close.',
+        'I like Street photography, journalism photography, and similar genres. The ones that make you connect or feel empathy with the subject.',
+        'I hope you enjoy the photos and if you feel at least a bit of curiosity on any aspect of the photo, Thank you ',
       ],
       'zh-hant': [
-        '我習慣像寫筆記一樣拍攝旅行——放慢腳步，留意安靜的街角、變幻的天色，以及景點之間那些平凡卻真實的停頓。',
-        '每一篇文章都將一組影像與簡短的文字並置，趁著當時的光線與空氣還留在記憶裡，把它們慢慢整理成冊。',
+        '我喜歡街頭攝影、紀實新聞攝影以及類似的題材——那些能讓你與拍攝對象產生連結或共鳴的作品。',
+        '希望你喜歡這些照片；若其中任何一個畫面能引起你一絲好奇，在此致謝。',
       ],
     },
   },
@@ -47,8 +47,8 @@ export const SITE = {
    * Optional social / contact links shown on the About page and footer.
    */
   links: [
-    { label: 'Instagram', href: 'https://instagram.com/' },
-    { label: 'Email', href: 'mailto:hello@example.com' },
+    { label: 'Instagram', href: 'https://www.instagram.com/stories/alberto.wy1990/' },
+    { label: 'Email', href: 'alberto.wy1990@mail.com' },
   ],
   /**
    * Gear list displayed on the About & Gear page.
@@ -56,34 +56,42 @@ export const SITE = {
   gear: [
     {
       category: { en: 'Primary Body', 'zh-hant': '主力機身' },
-      name: 'Full-Frame Mirrorless Camera',
+      name: 'CANON EOS R6 MARK II',
       note: {
-        en: 'Edit this list in src/config/site.ts with your actual camera body.',
-        'zh-hant': '可在 src/config/site.ts 中替換為你實際使用的機身型號。',
+        en: 'My main camera body, which i have been using for 1 year. I try to take my photos in RAW',
+        'zh-hant': '目前唯一的相機，使用剛滿一年。 儘量使用RAW檔拍照.',
       },
     },
     {
       category: { en: 'Everyday Prime', 'zh-hant': '日常定焦' },
-      name: '35mm f/1.4',
+      name: 'Canon RF 35mm f/1.8',
       note: {
-        en: 'For walking through alleys, dusk light, and intimate travel scenes.',
-        'zh-hant': '適合穿梭巷弄、暮色微光與日常紀實的視角。',
+        en: 'Easy & Lightweight.  Best for walking through alleys, low light, and travel scenes with tight corners.',
+        'zh-hant': '輕便好攜帶。專為穿梭巷弄、弱光環境與狹窄街景的旅拍而生.',
       },
     },
     {
-      category: { en: 'Landscape & Detail', 'zh-hant': '風景與細節' },
-      name: '24–70mm f/2.8',
+      category: { en: 'Portrait king', 'zh-hant': '大頭照王' },
+      name: 'Canon EF 50mm f/1.8',
       note: {
-        en: 'Flexible range when weather shifts quickly on trails and coastlines.',
-        'zh-hant': '在山徑與海岸天氣多變時，兼顧廣角與中焦段彈性。',
+        en: 'Cheap and great to use. ',
+        'zh-hant': '便宜又好用，真的無敵.',
       },
     },
     {
-      category: { en: 'Post-Processing', 'zh-hant': '後期流程' },
+      category: { en: 'Landscape & Travel Zoom lens', 'zh-hant': '風景及旅遊變焦鏡' },
+      name: 'Canon EF 24–70mm f/4',
+      note: {
+        en: 'When low light is less of a problem than changing lenses.',
+        'zh-hant': '比起低光，更不想頻繁換鏡頭的時候.',
+      },
+    },
+    {
+      category: { en: 'Post-Processing', 'zh-hant': '後製軟體' },
       name: 'Adobe Lightroom Classic',
       note: {
-        en: 'Exported as high-quality JPEGs, then resized to WebP and uploaded to Cloudflare R2.',
-        'zh-hant': '從 Lightroom 輸出高品質 JPEG，再透過腳本轉為 WebP 上傳至 Cloudflare R2。',
+        en: 'Basic post-processing in Lightroom, then hosted on Cloudflare.',
+        'zh-hant': '使用Lightroom簡單後製照片再上傳到Cloudflare.',
       },
     },
   ] satisfies GearItem[],
